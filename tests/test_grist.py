@@ -6,7 +6,10 @@ import requests
 import duckdb
 
 import workflow.database as database
-from workflow.exporter import get_dataset_records
+from workflow.exporter import (
+    get_campaign_status_rows,
+    sync_to_grist,
+)
 from workflow.grist import add_records_batched, payload_size
 
 
@@ -99,6 +102,17 @@ def test_retired_dataset_is_exported_as_retired(tmp_path, monkeypatch):
     monkeypatch.setattr(database, "DB_PATH", database_path)
     database._MIGRATED_DATABASES.discard(str(database_path))
 
-    rows = get_dataset_records()
+    rows = get_campaign_status_rows()
 
-    assert rows[0]["publication_status"] == "RETIRED"
+    assert rows[0][2] == "RETIRED"
+
+
+def test_sync_to_grist_syncs_campaigns_only():
+    with (
+        patch("workflow.exporter.get_campaign_records", return_value=[{}]),
+        patch("workflow.exporter.sync_campaigns_to_grist") as sync_campaigns,
+    ):
+        result = sync_to_grist()
+
+    assert result == {"campaigns": 1}
+    sync_campaigns.assert_called_once_with([{}])

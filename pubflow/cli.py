@@ -325,13 +325,11 @@ def grist_columns(table: str):
 
 @grist_app.command("sync")
 def grist_sync():
-    """Synchronise publication data with Grist."""
+    """Synchronise the campaign dashboard with Grist."""
     try:
         result = sync_to_grist()
         typer.echo("Grist synchronisation complete")
         typer.echo(f"Campaigns: {result['campaigns']}")
-        typer.echo(f"Datasets:  {result['datasets']}")
-        typer.echo(f"Failures:  {result['failures']}")
     except Exception as exc:
         typer.echo(f"ERROR: {exc}", err=True)
         raise typer.Exit(code=1)

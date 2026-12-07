@@ -640,7 +640,7 @@ publisher:
 
 ```
 
-Publication failures are also persisted in DuckDB and exported to Grist.
+Publication failures are also persisted in DuckDB and can be reviewed with the failure diagnostics workflow.
 
 ---
 
@@ -821,13 +821,16 @@ CSV export is useful for inspecting workflow state outside the Pubflow environme
 
 ## Grist Integration
 
-Pubflow can synchronize campaign, dataset, and failure information with **Grist**:
+Pubflow synchronizes the campaign dashboard with **Grist**:
 
 ```bash
 
 pubflow grist sync
 
 ```
+
+Only the aggregated campaign table is exported. Per-dataset rows and publication
+failures stay in DuckDB and are not copied to Grist, keeping the document small.
 
 Grist writes are limited by both record count and serialized payload size.
 Pubflow defaults to a conservative 750 KiB request body and automatically
@@ -843,16 +846,12 @@ export GRIST_MAX_PAYLOAD_BYTES=524288
 If even one record exceeds the server limit, synchronization stops with an
 error identifying the affected table and the serialized record size.
 
-The Grist document contains three main workflow tables and an optional
-diagnostics table:
+The Grist document contains the campaign table and an optional diagnostics
+table:
 
 ```text
 
 Campaigns
-
-Datasets
-
-Failures
 
 Diagnostics
 
@@ -887,60 +886,6 @@ The dashboard can therefore filter campaigns by:
 - Activity
 
 This allows campaigns belonging to different projects or activities to be monitored from the same Grist document.
-
-### Datasets
-
-| Field | Description |
-
-|---|---|
-
-| dataset_id | Dataset identifier |
-
-| campaign | Associated campaign |
-
-| publication_status | Current publication status |
-
-| last_attempt_status | Status of the last publication attempt |
-
-| finished_at | Timestamp of the last attempt |
-
-| log_file | Associated log file |
-
-Typical publication statuses are:
-
-```text
-
-SUCCESS
-
-FAILED
-
-PENDING
-
-```
-
-### Failures
-
-| Field | Description |
-
-|---|---|
-
-| dataset_id | Dataset identifier |
-
-| campaign | Associated campaign |
-
-| run_id | Publication run identifier |
-
-| started_at | Start timestamp |
-
-| finished_at | Finish timestamp |
-
-| status | Publication status |
-
-| exit_code | Publisher exit code |
-
-| log_file | Associated log file |
-
-| error_message | Error information |
 
 ### Diagnostics
 
