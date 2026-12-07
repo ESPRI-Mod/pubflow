@@ -7,6 +7,10 @@ from tqdm import tqdm
 
 from workflow.archive import generate_archive_tasks, import_archive_results
 from workflow.campaign import get_campaign, load_campaigns
+from workflow.config import (
+    get_active_esg_profile,
+    set_active_esg_profile,
+)
 from workflow.database import connect
 from workflow.diagnostics import run_diagnostics
 from workflow.executor import dry_run_campaign, publish_campaign, retry_campaign
@@ -28,6 +32,11 @@ app = typer.Typer(
 campaign_app = typer.Typer(help="Campaign management commands.")
 dataset_app = typer.Typer(help="Dataset registration and validation commands.")
 publication_app = typer.Typer(help="Dataset publication commands.")
+profile_app = typer.Typer(
+    help="Inspect or switch the active ESG configuration profile.",
+    no_args_is_help=False,
+    invoke_without_command=True,
+)
 archive_app = typer.Typer(help="Archive workflow commands.")
 stac_app = typer.Typer(help="STAC item maintenance commands.")
 grist_app = typer.Typer(help="Grist integration commands.")
@@ -36,6 +45,7 @@ report_app = typer.Typer(help="Reporting and export commands.")
 app.add_typer(campaign_app, name="campaign")
 app.add_typer(dataset_app, name="dataset")
 app.add_typer(publication_app, name="publication")
+publication_app.add_typer(profile_app, name="profile")
 app.add_typer(archive_app, name="archive")
 app.add_typer(stac_app, name="stac")
 app.add_typer(grist_app, name="grist")
@@ -236,6 +246,34 @@ def publication_run(
                 no_status_retries=no_status_retries,
             )
 
+    except ValueError as exc:
+        typer.echo(f"ERROR: {exc}", err=True)
+        raise typer.Exit(code=1)
+
+
+@profile_app.callback()
+def profile_status(ctx: typer.Context):
+    """Print the active ESG configuration profile."""
+    if ctx.invoked_subcommand is not None:
+        return
+    try:
+        typer.echo(get_active_esg_profile())
+    except Exception as exc:
+        typer.echo(f"ERROR: {exc}", err=True)
+        raise typer.Exit(code=1)
+
+
+@profile_app.command("set")
+def profile_set(
+        profile: str = typer.Argument(
+            ...,
+            help="Profile to activate, one of the configured profiles.",
+        ),
+):
+    """Switch the active ESG configuration profile."""
+    try:
+        set_active_esg_profile(profile)
+        typer.echo(f"Active ESG config profile set to '{profile}'")
     except ValueError as exc:
         typer.echo(f"ERROR: {exc}", err=True)
         raise typer.Exit(code=1)

@@ -1,4 +1,5 @@
 import os
+import re
 from pathlib import Path
 
 import yaml
@@ -37,6 +38,58 @@ def get_publisher_config():
             directory = PROJECT_ROOT / directory
         logging["directory"] = str(directory.resolve())
     return publisher
+
+
+def get_active_esg_profile():
+    config = get_publisher_config()
+    esg_config = config["esg"]["config"]
+    active = esg_config["active"]
+    profiles = esg_config["profiles"]
+    if active not in profiles:
+        raise ValueError(
+            f"Unknown ESG config profile '{active}'. "
+            f"Available profiles: "
+            f"{', '.join(profiles)}"
+        )
+    return active
+
+
+def set_active_esg_profile(profile):
+    config = get_publisher_config()
+    esg_config = config["esg"]["config"]
+    profiles = esg_config["profiles"]
+    if profile not in profiles:
+        raise ValueError(
+            f"Unknown ESG config profile '{profile}'. "
+            f"Available profiles: "
+            f"{', '.join(profiles)}"
+        )
+    publisher_path = get_config_dir() / "publisher.yml"
+    lines = publisher_path.read_text().splitlines(keepends=True)
+    esg_index = next(
+        (
+            index for index, line in enumerate(lines)
+            if line.strip() == "esg:"
+        ),
+        None,
+    )
+    if esg_index is None:
+        raise ValueError(
+            f"Could not locate the 'esg' block in {publisher_path}"
+        )
+    for index in range(esg_index + 1, len(lines)):
+        if not re.match(r"^\s*active:\s*\S+\s*$", lines[index]):
+            continue
+        lines[index] = re.sub(
+            r"^(\s*active:\s*).*$",
+            lambda m: f"{m.group(1)}{profile}",
+            lines[index],
+        )
+        publisher_path.write_text("".join(lines))
+        return profile
+    raise ValueError(
+        f"Could not locate the 'active' profile line in {publisher_path}"
+    )
 
 
 def get_active_esg_config():

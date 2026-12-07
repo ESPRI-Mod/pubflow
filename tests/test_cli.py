@@ -34,6 +34,48 @@ def test_publication_help_lists_actions():
     assert "run" in result.stdout
     assert "retry" in result.stdout
     assert "diagnose" in result.stdout
+    assert "profile" in result.stdout
+
+
+def test_publication_profile_shows_active():
+    with patch(
+        "pubflow.cli.get_active_esg_profile",
+        return_value="EAST-int",
+    ):
+        result = runner.invoke(app, ["publication", "profile"])
+
+    assert result.exit_code == 0, result.output
+    assert result.stdout.strip() == "EAST-int"
+
+
+def test_publication_profile_set_switches_profile():
+    with patch(
+        "pubflow.cli.set_active_esg_profile",
+        return_value="EAST-prod",
+    ) as set_profile:
+        result = runner.invoke(
+            app,
+            ["publication", "profile", "set", "EAST-prod"],
+        )
+
+    assert result.exit_code == 0, result.output
+    set_profile.assert_called_once_with("EAST-prod")
+    assert "EAST-prod" in result.stdout
+
+
+def test_publication_profile_set_rejects_unknown_profile():
+    with patch(
+        "pubflow.cli.set_active_esg_profile",
+        side_effect=ValueError("Unknown ESG config profile 'EAST'. "
+            "Available profiles: EAST-int, WEST-int"),
+    ):
+        result = runner.invoke(
+            app,
+            ["publication", "profile", "set", "EAST"],
+        )
+
+    assert result.exit_code == 1
+    assert "Unknown ESG config profile" in result.output
 
 
 def test_stac_help_lists_reconciliation():

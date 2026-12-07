@@ -44,85 +44,6 @@ def get_campaign_status_rows():
     return rows
 
 
-def get_campaign_summary_rows():
-    conn = connect()
-    rows = conn.execute(
-        """
-        SELECT campaign,
-               COUNT(*) AS total,
-
-               SUM(
-                       CASE
-                           WHEN publication_status = 'SUCCESS'
-                               THEN 1
-                           ELSE 0
-                           END
-               )        AS published,
-
-               SUM(
-                       CASE
-                           WHEN publication_status = 'FAILED'
-                               THEN 1
-                           ELSE 0
-                           END
-               )        AS failed,
-
-               SUM(
-                       CASE
-                           WHEN publication_status = 'PENDING'
-                               THEN 1
-                           ELSE 0
-                           END
-               )        AS pending
-
-        FROM datasets
-
-        WHERE registration_status = 'ACTIVE'
-
-        GROUP BY campaign
-
-        ORDER BY campaign
-        """
-    ).fetchall()
-    conn.close()
-    return rows
-
-
-def get_failure_rows(campaign=None):
-    conn = connect()
-    query = """
-            SELECT p.dataset_id, \
-                   d.campaign, \
-                   p.run_id, \
-                   p.started_at, \
-                   p.finished_at, \
-                   p.status, \
-                   p.exit_code, \
-                   p.log_file, \
-                   p.error_message
-
-            FROM publication_attempts p
-
-                     JOIN datasets d
-                          ON p.dataset_id = d.dataset_id
-
-            WHERE p.status = 'FAILED' \
-            """
-    params = []
-    if campaign:
-        query += " AND d.campaign = ?"
-        params.append(campaign)
-    query += """
-        ORDER BY p.started_at DESC
-    """
-    rows = conn.execute(
-        query,
-        params,
-    ).fetchall()
-    conn.close()
-    return rows
-
-
 def export_campaign_status(filename):
     rows = get_campaign_status_rows()
     with open(
@@ -142,6 +63,97 @@ def export_campaign_status(filename):
             ]
         )
         writer.writerows(rows)
+
+
+def export_campaign_summary(filename):
+    rows = get_campaign_summary_rows()
+    with open(
+            filename,
+            "w",
+            newline="",
+    ) as f:
+        writer = csv.writer(f)
+        writer.writerow(
+            [
+                "campaign",
+                "total",
+                "published",
+                "failed",
+                "pending",
+            ]
+        )
+        writer.writerows(rows)
+
+
+def export_failures(filename, campaign=None):
+    rows = get_failure_rows(campaign)
+    with open(
+            filename,
+            "w",
+            newline="",
+    ) as f:
+        writer = csv.writer(f)
+        writer.writerow(
+            [
+                "dataset_id",
+                "campaign",
+                "run_id",
+                "started_at",
+                "finished_at",
+                "status",
+                "exit_code",
+                "log_file",
+                "error_message",
+            ]
+        )
+        writer.writerows(rows)
+
+
+def campaign_status_records():
+    rows = get_campaign_status_rows()
+    return [
+        {
+            "dataset_id": row[0],
+            "campaign": row[1],
+            "publication_status": row[2],
+            "last_attempt_status": row[3],
+            "finished_at": row[4],
+            "log_file": row[5],
+        }
+        for row in rows
+    ]
+
+
+def campaign_summary_records():
+    rows = get_campaign_summary_rows()
+    return [
+        {
+            "campaign": row[0],
+            "total": row[1],
+            "published": row[2],
+            "failed": row[3],
+            "pending": row[4],
+        }
+        for row in rows
+    ]
+
+
+def failure_records(campaign=None):
+    rows = get_failure_rows(campaign)
+    return [
+        {
+            "dataset_id": row[0],
+            "campaign": row[1],
+            "run_id": row[2],
+            "started_at": row[3],
+            "finished_at": row[4],
+            "status": row[5],
+            "exit_code": row[6],
+            "log_file": row[7],
+            "error_message": row[8],
+        }
+        for row in rows
+    ]
 
 
 def export_campaign_summary(filename):

@@ -357,6 +357,18 @@ Before publication, Pubflow verifies that:
 
 An invalid profile or missing configuration therefore fails early rather than producing a less useful publisher error.
 
+The active profile can be inspected and switched with the `publication profile` commands:
+
+```text
+
+pubflow publication profile
+
+pubflow publication profile set EAST-prod
+
+```
+
+The first prints the currently active profile, and the second switches the `active` value in `publisher.yml`. The `set` command only accepts names declared under `esg.config.profiles` and leaves the rest of the configuration untouched.
+
 > **Note:** Pubflow does not currently interpret or modify the contents of the `esg.yaml` files. They remain
 configuration files owned by the ESG publisher environment.
 
