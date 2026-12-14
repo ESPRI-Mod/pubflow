@@ -1,12 +1,16 @@
 campaigns:
-  testage:
-    project: CMIP6
+
+# CMIP7
+  cmip7-piControl-spinup:
+    project: CMIP7
     activity: CMIP
     institution: IPSL
-    mapfile_root: tests/mapfiles
+    mapfile_root: /mnt/tgcc/MIP-DRS7/CMIP7/CMIP/IPSL/IPSL-CM7A/piControl-spinup
     archive:
       enabled: false
 
+
+# CMIP6Plus
 
   tipmip-cnrm:
     project: CMIP6Plus
@@ -35,6 +39,10 @@ campaigns:
       enabled: true
       root: /mnt/scality/WCRP/CMIP6Plus/TIPMIP/UiB
       depth: experiment_id
+
+
+# CMIP6
+
   cmip6-ipsl-cm6a-lr-picontrol:
     project: CMIP6
     activity: CMIP
