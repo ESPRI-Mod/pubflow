@@ -19,6 +19,8 @@ publisher:
   mapfile_path_mappings:
     - from: /ccc/work/cont003/cmip6/cmip6
       to: /mnt/tgcc/
+    - from: /ccc/work/cont003/cmip7/cmip7
+      to: /mnt/tgcc/
   esg:
     config:
       active: EAST-int
